@@ -18,8 +18,24 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: 'http://127.0.0.1:5000',
         changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('error', (err, req, res) => {
+            // Tangani jika backend PHP (port 5000) belum dinyalakan
+            // Respon 503 rapi agar tidak membanjiri terminal dengan ECONNREFUSED
+            if (res && !res.headersSent && typeof res.writeHead === 'function') {
+              res.writeHead(503, { 'Content-Type': 'application/json' });
+              res.end(
+                JSON.stringify({
+                  success: false,
+                  offline: true,
+                  message: 'Backend server PHP (port 5000) belum aktif. Sistem beralih ke data lokal.',
+                })
+              );
+            }
+          });
+        },
       },
     },
   },

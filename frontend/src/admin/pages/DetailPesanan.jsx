@@ -17,15 +17,22 @@ export default function DetailPesanan() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { orders, acceptOrder } = useStore();
-  const order = orders.find((o) => o.id === id);
+  const order = orders.find((o) => String(o.id) === String(id) || o.orderNumber === id);
 
-  if (!order || !order.detail) {
+  if (!order) {
     return <Navigate to="/pesanan" replace />;
   }
 
-  const { detail } = order;
+  const detail = order.detail || {
+    date: order.date || 'Hari ini',
+    address: typeof order.customer === 'object' ? order.customer.address : 'Alamat Pengantaran',
+    payment: order.paymentMethod || 'GoPay / Midtrans · Lunas',
+    note: order.notes || 'Tidak ada catatan tambahan.',
+    items: order.items || [],
+  };
   const isAccepted = order.status !== 'Baru';
-  const total = detail.items.reduce((sum, i) => sum + i.qty * i.price, 0);
+  const itemsList = Array.isArray(detail.items) ? detail.items : [];
+  const total = itemsList.reduce((sum, i) => sum + (Number(i.qty) || 1) * (Number(i.price) || 0), 0);
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -60,7 +67,7 @@ export default function DetailPesanan() {
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Pesanan masuk atas nama <strong>{order.customer}</strong>
+            Pesanan masuk atas nama <strong>{typeof order.customer === 'object' ? order.customer.name : order.customer}</strong>
           </p>
         </div>
 
@@ -111,13 +118,13 @@ export default function DetailPesanan() {
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <h2 className="font-bold text-slate-900 text-sm">Rincian Menu Dipesan</h2>
               <span className="text-xs text-slate-500 font-medium">
-                {detail.items.length} Menu
+                {itemsList.length} Menu
               </span>
             </div>
 
             <div className="divide-y divide-slate-100">
-              {detail.items.map((item) => (
-                <div key={item.name} className="p-4 sm:p-5 flex items-center justify-between gap-4">
+              {itemsList.map((item, idx) => (
+                <div key={item.name || idx} className="p-4 sm:p-5 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     <Photo
                       file={item.photo}
@@ -184,7 +191,9 @@ export default function DetailPesanan() {
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
                   Nama Pelanggan
                 </span>
-                <p className="font-bold text-slate-900 text-sm mt-0.5">{order.customer}</p>
+                <p className="font-bold text-slate-900 text-sm mt-0.5">
+                  {typeof order.customer === 'object' ? order.customer.name : order.customer}
+                </p>
               </div>
             </div>
 

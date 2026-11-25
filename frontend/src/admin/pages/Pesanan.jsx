@@ -17,10 +17,12 @@ export default function Pesanan() {
   const [query, setQuery] = useState('');
 
   const filteredOrders = orders.filter((o) => {
+    const custName = typeof o.customer === 'object' ? (o.customer?.name || '') : String(o.customer || '');
     const matchStatus = filterStatus === 'Semua' || o.status === filterStatus;
     const matchQuery =
-      o.customer.toLowerCase().includes(query.toLowerCase()) ||
-      o.id.toLowerCase().includes(query.toLowerCase());
+      custName.toLowerCase().includes(query.toLowerCase()) ||
+      String(o.id).toLowerCase().includes(query.toLowerCase()) ||
+      String(o.orderNumber || '').toLowerCase().includes(query.toLowerCase());
     return matchStatus && matchQuery;
   });
 
@@ -150,7 +152,9 @@ export default function Pesanan() {
                       className="rounded-xl border border-slate-100 shrink-0"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="font-bold text-slate-900 text-sm truncate">{order.customer}</p>
+                      <p className="font-bold text-slate-900 text-sm truncate">
+                        {typeof order.customer === 'object' ? order.customer.name : order.customer}
+                      </p>
                       <p className="text-xs text-slate-500 mt-0.5">
                         {order.menus} Macam Menu · {order.portions} Porsi Makanan
                       </p>
