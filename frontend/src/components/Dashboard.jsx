@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   IconBolt,
   IconBowlChopsticks,
@@ -174,11 +174,38 @@ export default function Dashboard({ onLogout, onOpenExplorer, onOpenCart, onOpen
   const [cart,      setCart]      = useState(3);
   const [query,     setQuery]     = useState("");
   const [activeNav, setActiveNav] = useState("Beranda");
+  const [foodList,  setFoodList]  = useState(foods);
   const userName = currentUser?.name || "Pengguna";
   const userEmail = currentUser?.email || "pengguna@tokoku.id";
   const isAdmin = currentUser?.role === "admin";
 
-  const shown = foods.filter((f) =>
+  useEffect(() => {
+    fetch("/api/products?limit=20")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data?.products?.length > 0) {
+          const mapped = json.data.products.map((p) => {
+            const isOut = Number(p.stock) <= 0;
+            const isLow = Number(p.stock) <= 6;
+            return {
+              name: p.name,
+              src: p.image || p.images?.[0] || "/assets/menu-ayam.png",
+              badge: p.discount > 0 ? `-${p.discount}%` : (p.sold > 100 ? "Promo" : ""),
+              stock: isOut ? "out" : (isLow ? "low" : "safe"),
+              stockText: isOut ? "Stok Habis Hari Ini" : (isLow ? `Sisa ${p.stock} porsi!` : `Sisa ${p.stock} porsi`),
+              rating: String(p.rating || "4.8"),
+              sold: `Terjual ${p.sold || 0}`,
+              price: `Rp ${Number(p.price).toLocaleString("id-ID")}`,
+              old: p.discount > 0 ? `Rp ${Number(p.basePrice).toLocaleString("id-ID")}` : null,
+            };
+          });
+          setFoodList(mapped);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const shown = foodList.filter((f) =>
     f.name.toLowerCase().includes(query.toLowerCase())
   );
 

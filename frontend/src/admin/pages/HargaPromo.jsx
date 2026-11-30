@@ -16,20 +16,20 @@ export default function HargaPromo() {
   const navigate = useNavigate();
   const { menu, updateMenu } = useStore();
 
-  const item = menu.find((m) => m.id === id) || menu[0];
+  const item = menu.find((m) => String(m.id) === String(id)) || menu[0];
 
   const [selectedId, setSelectedId] = useState(item?.id || '');
-  const currentItem = menu.find((m) => m.id === selectedId) || item;
+  const currentItem = menu.find((m) => String(m.id) === String(selectedId)) || item;
 
-  const [price, setPrice] = useState(currentItem?.basePrice ?? 0);
-  const [discount, setDiscount] = useState(currentItem?.discount ?? 0);
+  const [price, setPrice] = useState(Number(currentItem?.basePrice ?? currentItem?.price ?? 0));
+  const [discount, setDiscount] = useState(Number(currentItem?.discount ?? 0));
 
   useEffect(() => {
     if (currentItem) {
-      setPrice(currentItem.basePrice);
-      setDiscount(currentItem.discount);
+      setPrice(Number(currentItem.basePrice ?? currentItem.price ?? 0));
+      setDiscount(Number(currentItem.discount ?? 0));
     }
-  }, [selectedId]);
+  }, [selectedId, currentItem]);
 
   if (!currentItem) {
     return <Navigate to="/menu" replace />;

@@ -258,7 +258,7 @@ export default function Ringkasan() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-600 mt-0.5">
-                          <strong>{order.customer}</strong> · {order.menus} menu ({order.portions}{' '}
+                          <strong>{typeof order.customer === 'object' ? order.customer.name : order.customer}</strong> · {order.menus || order.detail?.items?.length || 1} menu ({order.portions || 1}{' '}
                           porsi)
                         </p>
                       </div>
