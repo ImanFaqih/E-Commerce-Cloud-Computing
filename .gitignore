@@ -1,0 +1,17 @@
+# Node.js dependencies & build outputs
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+
+# Environment variables & local logs
+*.log
+.env
+.env.local
+.env.*.local
+
+# IDE & Editor files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
