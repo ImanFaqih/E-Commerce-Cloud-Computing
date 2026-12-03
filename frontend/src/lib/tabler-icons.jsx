@@ -43,6 +43,12 @@ export const IconPencil = ({ className, size, stroke = 2, ...p }) => (
 
 export const IconEdit = IconPencil;
 
+export const IconUpload = ({ className, size, stroke = 2, ...p }) => (
+  <svg className={className} width={size || 24} height={size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /><polyline points="7 9 12 4 17 9" /><line x1="12" y1="4" x2="12" y2="16" />
+  </svg>
+);
+
 export const IconX = ({ className, size, stroke = 2, ...p }) => (
   <svg className={className} width={size || 24} height={size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" {...p}>
     <path d="M18 6l-12 12" /><path d="M6 6l12 12" />

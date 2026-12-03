@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   IconArrowLeft,
@@ -6,6 +6,8 @@ import {
   IconAlertCircle,
   IconPhoto,
   IconLoader2,
+  IconUpload,
+  IconX,
 } from '@tabler/icons-react';
 import Stepper from '../components/Stepper.jsx';
 import { formatRp, useStore } from '../store.jsx';
@@ -14,14 +16,20 @@ import { adminApi } from '../../lib/adminApi.js';
 export default function TambahMenu() {
   const navigate = useNavigate();
   const { addMenu } = useStore();
+  const fileInputRef = useRef(null);
 
-  // --- Form State (semua kosong dari awal) ---
+  // --- Form State ---
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState(0);
   const [stock, setStock] = useState(0);
-  const [imageUrl, setImageUrl] = useState('');
+
+  // Foto: satu link terpadu dari hasil upload
+  const [imageUrl, setImageUrl] = useState('');       // URL final yang dikirim ke backend
+  const [imagePreview, setImagePreview] = useState(''); // Preview di UI (blobURL atau URL)
+  const [uploading, setUploading] = useState(false);
+
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -39,23 +47,88 @@ export default function TambahMenu() {
     }).catch(() => setLoadingCats(false));
   }, []);
 
-  // Nama kategori terpilih untuk live preview
   const selectedCatName = categories.find((c) => String(c.id) === String(categoryId))?.name || '';
 
+  // --- Upload file ke backend ---
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validasi tipe di sisi client
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      setError('Format foto tidak valid. Gunakan JPG, PNG, atau WEBP.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Ukuran foto maksimal 5 MB.');
+      return;
+    }
+
+    // Tampilkan preview lokal segera (blob URL)
+    const blobUrl = URL.createObjectURL(file);
+    setImagePreview(blobUrl);
+    setError('');
+    setUploading(true);
+
+    try {
+      // Coba upload ke server PHP terlebih dahulu
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const res = await fetch('/api/upload/image', {
+        method: 'POST',
+        body: formData,
+        signal: AbortSignal.timeout(5000), // timeout 5 detik
+      });
+      const json = await res.json();
+
+      if (json.success && json.data?.url) {
+        // Berhasil upload ke server
+        setImageUrl(json.data.url);
+      } else {
+        // Server merespon tapi ada error — fallback ke Base64
+        await convertToBase64AndSet(file, blobUrl);
+      }
+    } catch {
+      // Server offline / timeout — simpan sebagai Base64 di localStorage
+      await convertToBase64AndSet(file, blobUrl);
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  // Konversi file ke Base64 (untuk mode offline / tanpa server)
+  const convertToBase64AndSet = (file, blobUrl) => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const base64 = e.target.result; // data:image/jpeg;base64,...
+        setImageUrl(base64);
+        setImagePreview(blobUrl); // tetap pakai blobUrl untuk preview cepat
+        resolve();
+      };
+      reader.onerror = () => {
+        setError('Gagal membaca file foto.');
+        setImagePreview('');
+        resolve();
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleRemoveImage = () => {
+    setImageUrl('');
+    setImagePreview('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  // --- Simpan Menu ---
   const handleSave = async () => {
     setError('');
-    if (!name.trim()) {
-      setError('Nama menu wajib diisi.');
-      return;
-    }
-    if (!categoryId) {
-      setError('Kategori menu wajib dipilih.');
-      return;
-    }
-    if (!price || price <= 0) {
-      setError('Harga menu harus lebih dari Rp 0.');
-      return;
-    }
+    if (!name.trim()) { setError('Nama menu wajib diisi.'); return; }
+    if (!categoryId) { setError('Kategori menu wajib dipilih.'); return; }
+    if (!price || price <= 0) { setError('Harga menu harus lebih dari Rp 0.'); return; }
 
     setSaving(true);
     try {
@@ -70,11 +143,14 @@ export default function TambahMenu() {
         discount: 0,
       });
       navigate('/menu/tersimpan');
-    } catch (e) {
+    } catch {
       setError('Gagal menyimpan menu. Coba lagi.');
       setSaving(false);
     }
   };
+
+  // Preview gambar yang ditampilkan di kartu live preview
+  const previewSrc = imagePreview || imageUrl || '';
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -170,21 +246,98 @@ export default function TambahMenu() {
             />
           </div>
 
-          {/* URL Gambar */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 block flex items-center gap-1.5">
-              <IconPhoto size={14} /> URL Foto Menu (opsional)
+          {/* ===== UPLOAD FOTO MENU (SATU LINK DARI UPLOAD) ===== */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <IconPhoto size={14} /> Foto Menu (opsional)
             </label>
+
+            {/* Drop zone / tombol pilih file */}
+            {!imagePreview ? (
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-300 rounded-xl py-8 cursor-pointer hover:border-[#006591] hover:bg-blue-50/30 transition"
+              >
+                {uploading ? (
+                  <>
+                    <IconLoader2 size={28} className="text-[#006591] animate-spin" />
+                    <span className="text-xs text-slate-500">Mengupload gambar...</span>
+                  </>
+                ) : (
+                  <>
+                    <IconUpload size={28} className="text-slate-400" />
+                    <span className="text-xs font-bold text-slate-600">Klik untuk pilih &amp; upload foto</span>
+                    <span className="text-[11px] text-slate-400">JPG, PNG, WEBP · Maks 5 MB</span>
+                  </>
+                )}
+              </div>
+            ) : (
+              /* Preview gambar yang sudah dipilih */
+              <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                <img
+                  src={imagePreview}
+                  alt="Preview foto menu"
+                  className="w-full h-48 object-cover"
+                  onError={() => setImagePreview('')}
+                />
+                {/* Overlay saat masih uploading */}
+                {uploading && (
+                  <div className="absolute inset-0 bg-white/70 flex items-center justify-center gap-2">
+                    <IconLoader2 size={20} className="text-[#006591] animate-spin" />
+                    <span className="text-xs font-bold text-[#006591]">Mengupload...</span>
+                  </div>
+                )}
+                {/* Tombol hapus */}
+                {!uploading && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    className="absolute top-2 right-2 p-1 bg-rose-600 text-white rounded-full shadow hover:bg-rose-700 transition"
+                    title="Hapus foto"
+                  >
+                    <IconX size={14} />
+                  </button>
+                )}
+                {/* Badge sukses */}
+                {!uploading && imageUrl && (
+                  <span className="absolute bottom-2 left-2 bg-green-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <IconCheck size={11} /> Upload berhasil
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Input file tersembunyi */}
             <input
-              type="text"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://... atau kosongkan untuk pakai foto default"
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-hidden focus:border-[#006591] focus:bg-white transition"
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleFileChange}
+              className="hidden"
             />
-            <span className="text-[11px] text-slate-400 block">
-              Kosongkan jika belum punya foto — akan pakai gambar default.
-            </span>
+
+            {/* Link hasil upload + tombol ganti foto */}
+            {!uploading && imageUrl && !imageUrl.startsWith('data:') && (
+              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+                <span className="text-[11px] font-bold text-slate-500 shrink-0">Link:</span>
+                <input
+                  type="text"
+                  readOnly
+                  value={imageUrl}
+                  className="w-full bg-transparent text-[11px] font-mono text-slate-700 focus:outline-hidden"
+                />
+              </div>
+            )}
+
+            {imagePreview && !uploading && (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="text-[11px] font-bold text-[#006591] hover:underline"
+              >
+                Ganti foto lain
+              </button>
+            )}
           </div>
 
           {/* Steppers Harga & Stok */}
@@ -223,7 +376,7 @@ export default function TambahMenu() {
             <button
               type="button"
               onClick={() => navigate('/menu')}
-              disabled={saving}
+              disabled={saving || uploading}
               className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-bold transition disabled:opacity-50"
             >
               Batal
@@ -231,7 +384,7 @@ export default function TambahMenu() {
             <button
               type="button"
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || uploading}
               className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#006591] hover:bg-[#005175] text-white text-xs font-extrabold shadow-sm transition active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {saving ? (
@@ -257,9 +410,9 @@ export default function TambahMenu() {
             <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs max-w-sm mx-auto">
               {/* Preview Image */}
               <div className="relative h-44 w-full bg-slate-100 overflow-hidden flex items-center justify-center">
-                {imageUrl ? (
+                {previewSrc ? (
                   <img
-                    src={imageUrl}
+                    src={previewSrc}
                     alt="Foto preview"
                     className="h-full w-full object-cover"
                     onError={(e) => { e.target.style.display = 'none'; }}

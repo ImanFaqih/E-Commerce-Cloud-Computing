@@ -951,47 +951,6 @@ export default function Akun({
           </div>
         </div>
       )}
-
-      {/* ── Bottom Nav ── */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-around px-2">
-          <button
-            onClick={onBackToDashboard}
-            className="flex h-12 w-16 flex-col items-center justify-center gap-0.5 text-xs text-[#3E4850] transition hover:text-[#0EA5E9]"
-          >
-            <IconHome size={18} />
-            Beranda
-          </button>
-
-          <button
-            onClick={onOpenExplorer}
-            className="flex h-12 w-16 flex-col items-center justify-center gap-0.5 text-xs text-[#3E4850] transition hover:text-[#0EA5E9]"
-          >
-            <IconTools size={18} />
-            Kategori
-          </button>
-
-          <button
-            onClick={onOpenCart}
-            className="relative flex h-12 w-16 flex-col items-center justify-center gap-0.5 text-xs text-[#3E4850] transition hover:text-[#0EA5E9]"
-          >
-            <span className="relative">
-              <IconShoppingBag size={18} />
-              {cartCount > 0 && (
-                <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#BB0112] px-1 text-[9px] font-bold text-white">
-                  {cartCount}
-                </span>
-              )}
-            </span>
-            Keranjang
-          </button>
-
-          <button className="flex h-12 w-16 flex-col items-center justify-center gap-0.5 text-xs text-[#0EA5E9] font-bold">
-            <IconUser size={18} />
-            Akun
-          </button>
-        </div>
-      </nav>
     </div>
   );
 }

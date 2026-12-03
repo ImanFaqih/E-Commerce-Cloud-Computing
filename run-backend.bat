@@ -28,6 +28,6 @@ if not defined PHP_BIN (
 )
 
 echo Menggunakan PHP: %PHP_BIN%
-"%PHP_BIN%" -S 127.0.0.1:5000 -t backend
+"%PHP_BIN%" -S 127.0.0.1:5000 -t backend backend/index.php
 
 pause

@@ -144,7 +144,9 @@ INSERT INTO `products` (`id`, `category_id`, `name`, `slug`, `description`, `bas
 (2, 2, 'Mie Ayam Jamur Bakso', 'mie-ayam-jamur-bakso', 'Mie kenyal dengan topping ayam tumis jamur gurih ditambah bakso sapi asli.', 21000.00, 0, 8, 210, '/assets/menu-bakso.png', 'active'),
 (3, 4, 'Es Kopi Susu Aren 500ml', 'es-kopi-susu-aren', 'Kopi espresso pilihan dipadu susu creamy dan manis lembut gula aren murni.', 18000.00, 0, 40, 315, '/assets/menu-kopi.png', 'active'),
 (4, 2, 'Bakso Urat Jumbo Kuah Kaldu', 'bakso-urat-jumbo', 'Bakso urat sapi super kenyal disajikan dengan kuah kaldu sapi asli.', 25000.00, 0, 0, 98, '/assets/menu-bakso.png', 'active'),
-(5, 5, 'Dimsum Mentai Panggang (4 pcs)', 'dimsum-mentai', 'Dimsum ayam udang lembut dibalut saus mentai gurih lalu di-torch sampai wangi.', 26000.00, 0, 3, 185, '/assets/menu-ayam.png', 'active');
+(5, 5, 'Dimsum Mentai Panggang (4 pcs)', 'dimsum-mentai', 'Dimsum ayam udang lembut dibalut saus mentai gurih lalu di-torch sampai wangi.', 26000.00, 0, 3, 185, '/assets/menu-ayam.png', 'active'),
+(6, 1, 'Beef Rice Bowl Teriyaki Spesial', 'beef-rice-bowl-teriyaki-spesial', 'Irisan daging sapi panggang saus teriyaki manis gurih disajikan di atas nasi hangat.', 33500.00, 0, 12, 64, '/assets/cat-nasi.jpg', 'active'),
+(7, 1, 'Nasi Goreng Spesial + Sate', 'nasi-goreng-spesial-sate', 'Nasi goreng bumbu rempah spesial lengkap dengan tusukan sate ayam dan acar segar.', 24000.00, 0, 18, 92, '/assets/cat-nasi.jpg', 'active');
 
 -- Coupons
 INSERT INTO `coupons` (`id`, `code`, `min_purchase`, `discount_amount`, `free_shipping`, `is_active`) VALUES

@@ -42,14 +42,28 @@ const stockStyle = {
   out:  { dot: "bg-[#BB0112]", text: "text-[#BB0112] font-medium" },
 };
 
-function FoodCard({ f, onAdd }) {
+function FoodCard({ f, onAdd, onOpen }) {
   const s   = stockStyle[f.stock];
   const out = f.stock === "out";
   return (
-    <div className={`flex flex-col justify-between gap-1 rounded-xl bg-white p-2.5 shadow-sm ${out ? "opacity-85" : ""}`}>
+    <div
+      onClick={onOpen}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === "Enter" && onOpen && onOpen()}
+      className={`flex flex-col justify-between gap-1 rounded-xl bg-white p-2.5 shadow-sm cursor-pointer transition hover:shadow-md ${out ? "opacity-85" : ""}`}
+    >
       <div className="flex flex-col gap-[3.5px]">
         <div className="relative aspect-square overflow-hidden rounded-lg bg-[#F2F3FF]">
-          <img src={f.src} alt={f.name} className={`h-full w-full object-cover ${out ? "grayscale" : ""}`} />
+          <img
+            src={f.src}
+            alt={f.name}
+            onError={(e) => {
+              e.target.onerror = null;
+              e.target.src = "/assets/menu-ayam.png";
+            }}
+            className={`h-full w-full object-cover ${out ? "grayscale" : ""}`}
+          />
           {f.badge && (
             <span className="absolute left-1.5 top-1.5 rounded bg-[#BB0112] px-1.5 py-0.5 text-[10px] font-bold leading-[15px] text-white">
               {f.badge}
@@ -88,7 +102,14 @@ function FoodCard({ f, onAdd }) {
             <IconBan size={15} />
           </button>
         ) : (
-          <button onClick={onAdd} aria-label={`Tambah ${f.name}`} className="flex size-8 items-center justify-center rounded-full bg-[#0EA5E9] text-white transition active:scale-95">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onAdd();
+            }}
+            aria-label={`Tambah ${f.name}`}
+            className="flex size-8 items-center justify-center rounded-full bg-[#0EA5E9] text-white transition active:scale-95"
+          >
             <IconPlus size={14} />
           </button>
         )}
@@ -103,6 +124,7 @@ export default function Dashboard({
   onOpenCart,
   onOpenAccount,
   onOpenAdmin,
+  onOpenDetail,
   currentUser,
   cartCount = 0,
   onAddToCart,
@@ -137,8 +159,12 @@ export default function Dashboard({
               sold: `Terjual ${p.sold || 0}`,
               price: `Rp ${Number(p.price).toLocaleString("id-ID")}`,
               rawPrice: Number(p.price),
+              basePrice: Number(p.basePrice || p.price),
               rawStock: Number(p.stock),
+              stockCount: Number(p.stock),
+              soldCount: Number(p.sold || 0),
               description: p.description,
+              categoryName: p.categoryName || p.category || "",
               old: p.discount > 0 ? `Rp ${Number(p.basePrice).toLocaleString("id-ID")}` : null,
               discount: p.discount || 0,
             };
@@ -276,9 +302,36 @@ export default function Dashboard({
               </div>
               <div className="flex gap-2.5 overflow-x-auto pb-1">
                 {flashItems.map((c) => (
-                  <div key={c.id || c.name} className="flex w-[200px] shrink-0 flex-col gap-1.5 rounded-lg bg-white p-2 shadow-sm">
+                  <div
+                    key={c.id || c.name}
+                    onClick={() =>
+                      onOpenDetail &&
+                      onOpenDetail({
+                        id: c.id,
+                        name: c.name,
+                        price: c.rawPrice,
+                        basePrice: c.basePrice,
+                        discount: c.discount,
+                        stock: c.stockCount,
+                        sold: c.soldCount,
+                        rating: c.rating,
+                        categoryName: c.categoryName,
+                        image: c.src,
+                        description: c.description,
+                      })
+                    }
+                    className="flex w-[200px] shrink-0 cursor-pointer flex-col gap-1.5 rounded-lg bg-white p-2 shadow-sm transition hover:shadow-md"
+                  >
                     <div className="relative h-24 overflow-hidden rounded-md bg-[#EAEDFF]">
-                      <img src={c.src} alt={c.name} className="h-full w-full object-cover" />
+                      <img
+                        src={c.src}
+                        alt={c.name}
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = "/assets/menu-ayam.png";
+                        }}
+                        className="h-full w-full object-cover"
+                      />
                       {c.badge && (
                         <span className="absolute left-1 top-1 rounded bg-[#E02928] px-1.5 py-0.5 text-[10px] font-bold leading-[15px] text-white">
                           {c.badge}
@@ -328,6 +381,22 @@ export default function Dashboard({
               <FoodCard
                 key={f.id || f.name}
                 f={f}
+                onOpen={() =>
+                  onOpenDetail &&
+                  onOpenDetail({
+                    id: f.id,
+                    name: f.name,
+                    price: f.rawPrice,
+                    basePrice: f.basePrice,
+                    discount: f.discount,
+                    stock: f.stockCount,
+                    sold: f.soldCount,
+                    rating: f.rating,
+                    categoryName: f.categoryName,
+                    image: f.src,
+                    description: f.description,
+                  })
+                }
                 onAdd={() => {
                   if (onAddToCart) {
                     onAddToCart({
@@ -396,42 +465,6 @@ export default function Dashboard({
           </div>
         </div>
       </main>
-
-      {/* ── Bottom Nav ── */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 bg-white/90 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-around px-2">
-          {[
-            { label: "Beranda",   Icon: IconHome },
-            { label: "Kategori",  Icon: IconTools, onClick: onOpenExplorer },
-            { label: "Keranjang", Icon: IconShoppingBag, badge: cart, onClick: onOpenCart },
-            { label: "Akun",      Icon: IconUser, onClick: onOpenAccount },
-          ].map(({ label, Icon, badge, onClick }) => {
-            const active = activeNav === label;
-            return (
-              <button
-                key={label}
-                onClick={() => {
-                  setActiveNav(label);
-                  if (onClick) onClick();
-                }}
-                className={`flex h-12 w-16 flex-col items-center justify-center gap-0.5 text-xs transition-colors ${
-                  active ? "text-[#0EA5E9]" : "text-[#3E4850]"
-                }`}
-              >
-                <span className="relative">
-                  <Icon size={18} />
-                  {badge !== undefined && (
-                    <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#BB0112] px-1 text-[9px] font-bold text-white">
-                      {badge}
-                    </span>
-                  )}
-                </span>
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
     </div>
   );
 }

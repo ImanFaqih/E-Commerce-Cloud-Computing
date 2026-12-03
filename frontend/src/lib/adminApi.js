@@ -103,11 +103,16 @@ export const adminApi = {
 
   // Auth: Login
   async login(email, password) {
+    const cleanEmail = (email || "").trim();
+    if (!cleanEmail || !password) {
+      return { success: false, message: "Email dan kata sandi wajib diisi." };
+    }
+
     try {
       const res = await fetch(`${BASE_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: cleanEmail, password }),
         signal: AbortSignal.timeout(3000),
       });
       if (res.ok) {
@@ -117,15 +122,26 @@ export const adminApi = {
         }
         return { success: true, user: json.data?.user };
       }
+      if (res.status !== 503) {
+        const errJson = await res.json().catch(() => ({}));
+        return {
+          success: false,
+          message: errJson.message || "Email atau kata sandi tidak sesuai.",
+        };
+      }
     } catch (e) {
       console.info("Backend offline or error, checking local users");
     }
 
-    // Local / Demo Login verification
+    // Local / Demo Login verification (hanya saat backend offline)
     const foundUser = usersCache.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase()
+      (u) => u.email.toLowerCase() === cleanEmail.toLowerCase()
     );
-    if (email === "admin@ecommerce.com" || (foundUser && foundUser.role === "admin")) {
+    if (
+      (cleanEmail.toLowerCase() === "admin@ecommerce.com" ||
+        (foundUser && foundUser.role === "admin")) &&
+      password === "Admin123!"
+    ) {
       return {
         success: true,
         user: foundUser || {
@@ -136,19 +152,10 @@ export const adminApi = {
         },
       };
     }
-    if (foundUser) {
+    if (foundUser && (password === "Customer123!" || foundUser.password === password)) {
       return { success: true, user: foundUser };
     }
-    // Default fallback user
-    return {
-      success: true,
-      user: {
-        id: 99,
-        name: email.split("@")[0] || "User Demo",
-        email: email,
-        role: "customer",
-      },
-    };
+    return { success: false, message: "Email atau kata sandi tidak sesuai." };
   },
 
   // Auth: Register

@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { adminApi } from '../lib/adminApi.js';
 
-/** Path ke gambar di folder public/images atau asset langsung */
+/** Path ke gambar dari upload (/api/uploads/...), aset (/assets/...), URL eksternal, atau data URL */
 export const img = (file) => {
-  if (!file) return '/images/ayam-bakar.png';
-  if (file.startsWith('/') || file.startsWith('http')) return file;
+  if (!file) return '/assets/menu-ayam.png';
+  if (file.startsWith('/') || file.startsWith('http') || file.startsWith('data:')) return file;
   return `${import.meta.env.BASE_URL}images/${file}`;
 };
 
@@ -23,7 +23,7 @@ export function normalizeProduct(p) {
   const base = Number(p.basePrice ?? p.base_price ?? p.price ?? 0);
   const disc = Number(p.discount ?? p.discount_percent ?? 0);
   const final = disc > 0 ? Math.round((base * (100 - disc)) / 100) : (p.price ? Number(p.price) : base);
-  const photoName = p.photo || (p.image ? p.image.split('/').pop() : '') || (p.images?.[0] ? p.images[0].split('/').pop() : 'ayam-bakar.png');
+  const imageSrc = p.image || p.images?.[0] || p.photo || '/assets/menu-ayam.png';
   return {
     id: p.id,
     name: p.name || 'Menu',
@@ -36,9 +36,9 @@ export function normalizeProduct(p) {
     stock: Number(p.stock ?? 0),
     sold: Number(p.sold ?? 0),
     rating: Number(p.rating ?? 5.0),
-    photo: photoName,
-    image: p.image || p.images?.[0] || '/assets/menu-ayam.png',
-    images: p.images || [p.image || '/assets/menu-ayam.png'],
+    photo: imageSrc,
+    image: imageSrc,
+    images: p.images?.length ? p.images : [imageSrc],
     status: p.status || 'active',
   };
 }
@@ -77,7 +77,7 @@ export function normalizeOrder(o) {
     portions: items.reduce((s, i) => s + (Number(i.qty) || 1), 0) || o.portions || 1,
     status: status,
     total: total,
-    photo: o.photo || (items[0]?.photo ? items[0].photo.split('/').pop() : 'ayam-bakar.png'),
+    photo: o.photo || items[0]?.image || items[0]?.photo || '/assets/menu-ayam.png',
     detail: o.detail || {
       date: o.date || 'Hari ini',
       address: custAddr,
@@ -87,7 +87,7 @@ export function normalizeOrder(o) {
         name: it.name || it.product_name || 'Menu',
         qty: Number(it.qty || 1),
         price: Number(it.price || 0),
-        photo: it.photo ? it.photo.split('/').pop() : 'ayam-bakar.png',
+        photo: it.image || it.photo || '/assets/menu-ayam.png',
       })),
     },
   };

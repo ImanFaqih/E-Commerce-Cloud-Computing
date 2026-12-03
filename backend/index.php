@@ -66,8 +66,8 @@ if ($path === '/auth/login' && $method === 'POST') {
     $email = trim($body['email'] ?? '');
     $password = $body['password'] ?? '';
 
-    if (empty($email)) {
-        jsonResponse(["success" => false, "message" => "Email wajib diisi."], 400);
+    if (empty($email) || empty($password)) {
+        jsonResponse(["success" => false, "message" => "Email dan kata sandi wajib diisi."], 400);
     }
 
     $stmt = $db->prepare("SELECT id, name, email, password, role, phone FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1");
@@ -207,7 +207,7 @@ if ($path === '/products' && $method === 'GET') {
             "rating" => (float)$p['rating'],
             "reviews" => (int)$p['reviews_count'],
             "image" => $p['image_url'],
-            "photo" => basename($p['image_url']),
+            "photo" => $p['image_url'],
             "images" => [$p['image_url'] ?: '/assets/menu-ayam.png'],
             "description" => $p['description'],
             "status" => $p['status']
@@ -257,6 +257,8 @@ if ($path === '/products' && $method === 'POST') {
                 "price" => $price,
                 "basePrice" => $price,
                 "stock" => $stock,
+                "image" => $image,
+                "photo" => $image,
                 "images" => [$image],
                 "description" => $desc,
                 "status" => "active"
@@ -772,6 +774,80 @@ if ($path === '/orders' && $method === 'GET') {
             "orders" => $orders
         ]
     ]);
+}
+
+// --- UPLOAD GAMBAR MENU ---
+if ($path === '/upload/image' && $method === 'POST') {
+    // Pastikan folder uploads ada
+    $uploadDir = __DIR__ . '/uploads/menu/';
+    if (!is_dir($uploadDir)) {
+        mkdir($uploadDir, 0775, true);
+    }
+
+    if (!isset($_FILES['image']) || $_FILES['image']['error'] !== UPLOAD_ERR_OK) {
+        $errCode = $_FILES['image']['error'] ?? 'tidak ada file';
+        jsonResponse(["success" => false, "message" => "Gagal upload: kode error $errCode"], 400);
+    }
+
+    $file = $_FILES['image'];
+    $allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $detectedType = $finfo->file($file['tmp_name']);
+
+    if (!in_array($detectedType, $allowedTypes)) {
+        jsonResponse(["success" => false, "message" => "Tipe file tidak didukung. Gunakan JPG, PNG, atau WEBP."], 400);
+    }
+
+    // Maks 5 MB
+    if ($file['size'] > 5 * 1024 * 1024) {
+        jsonResponse(["success" => false, "message" => "Ukuran gambar maksimal 5 MB."], 400);
+    }
+
+    $ext = match($detectedType) {
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+        'image/gif'  => 'gif',
+        default      => 'jpg'
+    };
+
+    $filename = 'menu_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+    $destPath = $uploadDir . $filename;
+
+    if (!move_uploaded_file($file['tmp_name'], $destPath)) {
+        jsonResponse(["success" => false, "message" => "Gagal menyimpan file ke server."], 500);
+    }
+
+    // URL yang bisa diakses frontend via /api/uploads/menu/filename
+    $publicUrl = '/api/uploads/menu/' . $filename;
+
+    jsonResponse([
+        "success" => true,
+        "message" => "Gambar berhasil diupload!",
+        "data" => [
+            "url"      => $publicUrl,
+            "filename" => $filename
+        ]
+    ]);
+}
+
+// --- SERVE GAMBAR YANG DIUPLOAD ---
+if (preg_match('#^/uploads/menu/([a-zA-Z0-9_.\-]+)$#', $path, $m) && $method === 'GET') {
+    $filename = $m[1];
+    $filePath = __DIR__ . '/uploads/menu/' . $filename;
+
+    if (!file_exists($filePath)) {
+        http_response_code(404);
+        echo json_encode(["success" => false, "message" => "File tidak ditemukan."]);
+        exit();
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime  = $finfo->file($filePath);
+    header("Content-Type: $mime");
+    header("Cache-Control: public, max-age=31536000");
+    readfile($filePath);
+    exit();
 }
 
 // 404 Not Found Fallback

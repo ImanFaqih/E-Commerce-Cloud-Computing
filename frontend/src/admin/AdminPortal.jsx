@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { BrowserRouter } from "react-router-dom";
-import AdminLogin from "./AdminLogin.jsx";
+import Login from "../components/Login.jsx";
 import AdminApp from "./App.jsx";
 import { StoreProvider } from "./store.jsx";
 import "./styles.css";
@@ -85,6 +85,7 @@ export default function AdminPortal({ onNavigateToStore }) {
   const handleLogout = () => {
     localStorage.removeItem("tokoku_admin_user");
     localStorage.removeItem("tokoku_admin_token");
+    localStorage.removeItem("tokoku_token");
     setAdminUser(null);
   };
 
@@ -98,9 +99,17 @@ export default function AdminPortal({ onNavigateToStore }) {
 
   if (!adminUser) {
     return (
-      <AdminLogin
-        onLoginSuccess={handleLoginSuccess}
-        onBackToStore={handleBackToStore}
+      <Login
+        onLogin={(user) => {
+          if (user?.role === "admin") {
+            handleLoginSuccess(user);
+          } else if (user) {
+            try {
+              localStorage.setItem("tokoku_current_user", JSON.stringify(user));
+            } catch {}
+            handleBackToStore();
+          }
+        }}
       />
     );
   }

@@ -51,7 +51,7 @@ Aplikasi Web E-Commerce Kuliner & Makanan Full-Stack berbasis **React (Vite + Ta
 #### 1. Backend PHP API (Port 5000)
 ```bash
 # Dari root direktori D:\E-Commerce-Backend
-php -S 127.0.0.1:5000 -t backend
+php -S 127.0.0.1:5000 -t backend backend/index.php
 ```
 
 #### 2. Frontend React (Port 5173)

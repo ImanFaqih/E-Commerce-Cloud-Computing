@@ -134,7 +134,7 @@ export default function KelolaMenu() {
                   {/* Photo with Overlay Badge */}
                   <div className="relative h-44 w-full bg-slate-100 overflow-hidden">
                     <Photo
-                      file={item.photo}
+                      file={item.image || item.photo}
                       className="h-full w-full object-cover rounded-none"
                       alt={item.name}
                     />

@@ -30,6 +30,7 @@ export default function Explorer({
   onBackToDashboard,
   onOpenCart,
   onOpenAccount,
+  onOpenDetail,
   onLogout,
   currentUser,
   cartCount = 0,
@@ -380,7 +381,11 @@ export default function Explorer({
                 return (
                   <div
                     key={item.id}
-                    className="flex gap-3 rounded-xl bg-white p-3 shadow-sm border border-[#E2E7FF]/50 transition hover:shadow-md"
+                    onClick={() => onOpenDetail && onOpenDetail(item)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => e.key === "Enter" && onOpenDetail && onOpenDetail(item)}
+                    className="flex gap-3 rounded-xl bg-white p-3 shadow-sm border border-[#E2E7FF]/50 transition hover:shadow-md cursor-pointer"
                   >
                     <div className="relative size-24 shrink-0 overflow-hidden rounded-lg bg-[#EAEDFF]">
                       <img
@@ -457,7 +462,10 @@ export default function Explorer({
                         </div>
                         <button
                           disabled={isOutOfStock}
-                          onClick={() => handleAdd(item)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAdd(item);
+                          }}
                           aria-label="Tambah ke keranjang"
                           className="flex size-7 items-center justify-center rounded-lg bg-[#C9E6FF] text-[#006591] transition hover:bg-[#0EA5E9] hover:text-white active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
@@ -480,47 +488,6 @@ export default function Explorer({
           )}
         </section>
       </main>
-
-      {/* ── Bottom Nav ── */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 bg-white/95 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-around px-2">
-          <button
-            onClick={onBackToDashboard}
-            className="flex h-12 w-16 flex-col items-center justify-center gap-0.5 text-xs text-[#3E4850] transition hover:text-[#0EA5E9]"
-          >
-            <IconHome size={18} />
-            Beranda
-          </button>
-
-          <button
-            className="flex h-12 w-16 flex-col items-center justify-center gap-0.5 text-xs text-[#0EA5E9] font-bold"
-          >
-            <IconTools size={18} />
-            Kategori
-          </button>
-
-          <button
-            onClick={onOpenCart}
-            className="relative flex h-12 w-16 flex-col items-center justify-center gap-0.5 text-xs text-[#3E4850] transition hover:text-[#0EA5E9]"
-          >
-            <span className="relative">
-              <IconShoppingBag size={18} />
-              <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#BB0112] px-1 text-[9px] font-bold text-white">
-                {cartCount}
-              </span>
-            </span>
-            Keranjang
-          </button>
-
-          <button
-            onClick={onOpenAccount}
-            className="flex h-12 w-16 flex-col items-center justify-center gap-0.5 text-xs text-[#3E4850] transition hover:text-[#0EA5E9]"
-          >
-            <IconUser size={18} />
-            Akun
-          </button>
-        </div>
-      </nav>
     </div>
   );
 }

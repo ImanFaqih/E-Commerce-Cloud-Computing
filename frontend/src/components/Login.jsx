@@ -25,19 +25,26 @@ export default function Login({ onLogin }) {
 
   const handleSubmitLogin = async (e) => {
     if (e) e.preventDefault();
+    const targetEmail = email.trim();
+    if (!targetEmail) {
+      setErrorMsg("Email wajib diisi.");
+      return;
+    }
+    if (!password) {
+      setErrorMsg("Kata sandi wajib diisi.");
+      return;
+    }
+
     setLoading(true);
     setErrorMsg("");
 
-    const targetEmail = email.trim() || "customer@ecommerce.com";
-    const targetPassword = password || "Customer123!";
-
-    const res = await adminApi.login(targetEmail, targetPassword);
+    const res = await adminApi.login(targetEmail, password);
     setLoading(false);
 
-    if (res.success) {
+    if (res.success && res.user) {
       onLogin(res.user);
     } else {
-      setErrorMsg("Email atau kata sandi tidak sesuai.");
+      setErrorMsg(res.message || "Email atau kata sandi tidak sesuai.");
     }
   };
 
@@ -81,13 +88,16 @@ export default function Login({ onLogin }) {
   };
 
   const handleQuickCustomerLogin = async () => {
-    setEmail("customer@ecommerce.com");
+    setEmail("budi.santoso@email.com");
     setPassword("Customer123!");
     setLoading(true);
-    const res = await adminApi.login("customer@ecommerce.com", "Customer123!");
+    setErrorMsg("");
+    const res = await adminApi.login("budi.santoso@email.com", "Customer123!");
     setLoading(false);
-    if (res.success) {
+    if (res.success && res.user) {
       onLogin(res.user);
+    } else {
+      setErrorMsg(res.message || "Gagal masuk dengan akun demo.");
     }
   };
 
@@ -157,6 +167,7 @@ export default function Login({ onLogin }) {
                   <input
                     id="login-email"
                     type="email"
+                    required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="contoh: budi.santoso@email.com"
@@ -174,6 +185,7 @@ export default function Login({ onLogin }) {
                   <input
                     id="login-password"
                     type={showPassword ? "text" : "password"}
+                    required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Masukkan kata sandi"

@@ -4,11 +4,12 @@ import Dashboard from "../components/Dashboard.jsx";
 import Explorer from "../components/Explorer.jsx";
 import Keranjang from "../components/Keranjang.jsx";
 import Akun from "../components/Akun.jsx";
+import DetailMenu from "../components/DetailMenu.jsx";
+import UserBottomNav from "../components/UserBottomNav.jsx";
 
 const DEFAULT_CART = [];
 
 export default function UserApp() {
-  const [page, setPage] = useState("dashboard"); // "login" | "dashboard" | "explorer" | "cart" | "account"
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const stored = localStorage.getItem("tokoku_current_user");
@@ -24,13 +25,11 @@ export default function UserApp() {
         return parsed;
       }
     } catch {}
-    return {
-      id: 2,
-      name: "Budi Santoso",
-      email: "budi.santoso@email.com",
-      role: "customer",
-    };
+    return null;
   });
+  const [page, setPage] = useState(() => (currentUser ? "dashboard" : "login")); // "login" | "dashboard" | "explorer" | "detail" | "cart" | "account"
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [previousPage, setPreviousPage] = useState("dashboard");
 
   useEffect(() => {
     if (currentUser?.role === "admin") {
@@ -58,7 +57,8 @@ export default function UserApp() {
     }
   }, [cartItems]);
 
-  const handleAddToCart = (product) => {
+  const handleAddToCart = (product, qtyToAdd = 1) => {
+    const addCount = Math.max(1, Number(qtyToAdd) || 1);
     setCartItems((prev) => {
       const prodId = product.id;
       const existing = prev.find(
@@ -67,7 +67,7 @@ export default function UserApp() {
       if (existing) {
         return prev.map((item) =>
           item.id === prodId || item.nama === product.name
-            ? { ...item, qty: (item.qty || 1) + 1 }
+            ? { ...item, qty: (item.qty || 1) + addCount }
             : item
         );
       }
@@ -81,7 +81,7 @@ export default function UserApp() {
             ? Number(product.basePrice)
             : null,
         diskon: product.discount ? `-${product.discount}%` : null,
-        qty: 1,
+        qty: addCount,
         max: Number(product.stock) || 50,
         stok: `Sisa ${product.stock || 10} porsi`,
         img: product.image || product.images?.[0] || "/assets/menu-ayam.png",
@@ -127,60 +127,94 @@ export default function UserApp() {
     );
   }
 
-  if (page === "login") {
+  if (!currentUser || page === "login") {
     return <Login onLogin={handleLogin} />;
   }
 
-  if (page === "explorer") {
+  const handleOpenDetail = (product) => {
+    setSelectedProduct(product);
+    setPreviousPage(page === "explorer" ? "explorer" : "dashboard");
+    setPage("detail");
+  };
+
+  const renderPage = () => {
+    if (page === "detail" && selectedProduct) {
+      return (
+        <DetailMenu
+          item={selectedProduct}
+          cartCount={cartCount}
+          onBack={() => setPage(previousPage)}
+          onAddToCart={handleAddToCart}
+          onOpenCart={() => setPage("cart")}
+        />
+      );
+    }
+
+    if (page === "explorer") {
+      return (
+        <Explorer
+          currentUser={currentUser}
+          cartCount={cartCount}
+          onAddToCart={handleAddToCart}
+          onOpenDetail={handleOpenDetail}
+          onBackToDashboard={() => setPage("dashboard")}
+          onOpenCart={() => setPage("cart")}
+          onOpenAccount={() => setPage("account")}
+          onLogout={handleLogout}
+        />
+      );
+    }
+
+    if (page === "cart") {
+      return (
+        <Keranjang
+          currentUser={currentUser}
+          items={cartItems}
+          setItems={setCartItems}
+          onBackToDashboard={() => setPage("dashboard")}
+          onOpenExplorer={() => setPage("explorer")}
+          onOpenAccount={() => setPage("account")}
+          onLogout={handleLogout}
+        />
+      );
+    }
+
+    if (page === "account") {
+      return (
+        <Akun
+          currentUser={currentUser}
+          cartCount={cartCount}
+          onBackToDashboard={() => setPage("dashboard")}
+          onOpenExplorer={() => setPage("explorer")}
+          onOpenCart={() => setPage("cart")}
+          onLogout={handleLogout}
+        />
+      );
+    }
+
     return (
-      <Explorer
+      <Dashboard
         currentUser={currentUser}
         cartCount={cartCount}
         onAddToCart={handleAddToCart}
-        onBackToDashboard={() => setPage("dashboard")}
-        onOpenCart={() => setPage("cart")}
-        onOpenAccount={() => setPage("account")}
+        onOpenDetail={handleOpenDetail}
         onLogout={handleLogout}
-      />
-    );
-  }
-
-  if (page === "cart") {
-    return (
-      <Keranjang
-        currentUser={currentUser}
-        items={cartItems}
-        setItems={setCartItems}
-        onBackToDashboard={() => setPage("dashboard")}
-        onOpenExplorer={() => setPage("explorer")}
-        onOpenAccount={() => setPage("account")}
-        onLogout={handleLogout}
-      />
-    );
-  }
-
-  if (page === "account") {
-    return (
-      <Akun
-        currentUser={currentUser}
-        cartCount={cartCount}
-        onBackToDashboard={() => setPage("dashboard")}
         onOpenExplorer={() => setPage("explorer")}
         onOpenCart={() => setPage("cart")}
-        onLogout={handleLogout}
+        onOpenAccount={() => setPage("account")}
       />
     );
-  }
+  };
 
   return (
-    <Dashboard
-      currentUser={currentUser}
-      cartCount={cartCount}
-      onAddToCart={handleAddToCart}
-      onLogout={handleLogout}
-      onOpenExplorer={() => setPage("explorer")}
-      onOpenCart={() => setPage("cart")}
-      onOpenAccount={() => setPage("account")}
-    />
+    <>
+      {renderPage()}
+      <UserBottomNav
+        activePage={page}
+        previousPage={previousPage}
+        cartCount={cartCount}
+        onNavigate={(nextPage) => setPage(nextPage)}
+      />
+    </>
   );
 }
