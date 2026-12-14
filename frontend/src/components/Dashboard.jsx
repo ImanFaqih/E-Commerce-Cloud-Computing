@@ -22,6 +22,7 @@ import {
   IconShieldLock,
   IconLayoutDashboard,
 } from "@tabler/icons-react";
+import { BASE_URL } from "../lib/adminApi";
 
 
 const img = (id) =>
@@ -141,7 +142,7 @@ export default function Dashboard({
 
   useEffect(() => {
     setLoading(true);
-    fetch("/api/products?limit=50")
+    fetch(`${BASE_URL}/products?limit=50`)
       .then((res) => res.json())
       .then((json) => {
         if (json.success && Array.isArray(json.data?.products)) {
